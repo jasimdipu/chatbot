@@ -1,0 +1,3 @@
+# ADMIN BACKEND URLS
+ADMIN_API_VERSION = '/api/v1.0'
+ADMIN_CONVERSATION_URL = ADMIN_API_VERSION + '/base/ai-response-for-session/'

@@ -1,0 +1,12 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/*.log
+    fields:
+      environment: "production"
+      application: ai-logs
+    fields_under_root: true
+
+output.logstash:  # Send logs to Logstash
+  hosts: ["54.210.61.66:5044"]

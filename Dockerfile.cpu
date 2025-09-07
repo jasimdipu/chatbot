@@ -1,0 +1,46 @@
+# Use a base image with Python
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED 1
+
+# Set the working directory
+WORKDIR /app
+
+# Copy the requirements file into the container
+ADD requirements.txt /app/requirements.txt
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    python3-dev \
+    libssl-dev \
+    libffi-dev \
+    binutils \
+    libproj-dev \
+    gdal-bin curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install -U pip
+RUN pip install playwright
+RUN playwright install --with-deps chromium
+
+# Install NLTK and download data
+RUN pip install nltk && \
+    python -m nltk.downloader stopwords punkt wordnet punkt_tab
+
+
+# Install Python dependencies (TensorFlow, Transformers, etc.)
+RUN pip install -r requirements.txt
+RUN apt-get --purge autoremove build-essential -y
+
+# Copy the rest of the application code into the container
+COPY . /app
+COPY entrypoint.sh /usr/local/bin
+# Make the entrypoint shell script executable
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Define the default command to run the shell script
+CMD ["entrypoint.sh"]
+
+# Expose the port FastAPI will run on
+EXPOSE 8000

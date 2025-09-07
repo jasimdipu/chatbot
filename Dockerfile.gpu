@@ -1,0 +1,54 @@
+# Use CUDA-enabled PyTorch base image with Ubuntu 22.04 (Updated to CUDA 12.8)
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+# Change default Ubuntu mirror for faster download speeds
+RUN sed -i 's/http:\/\/archive.ubuntu.com/http:\/\/mirrors.kernel.org/g' /etc/apt/sources.list
+
+# Install Python and essential dependencies with minimal installation (no extra recommended packages)
+RUN apt-get update -o Acquire::Queue-Mode=access && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-dev \
+    build-essential libssl-dev libffi-dev \
+    libgdbm-dev binutils libproj-dev gdal-bin \
+&& rm -rf /var/lib/apt/lists/*
+
+# Set Python as the default command
+RUN ln -s /usr/bin/python3 /usr/bin/python
+
+# Set environment variables for CUDA
+ENV PYTHONUNBUFFERED=1 \
+    CUDA_HOME=/usr/local/cuda \
+    PATH=/usr/local/cuda/bin:$PATH \
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+# Set the working directory
+WORKDIR /app
+
+# Copy the requirements file into the container
+COPY requirements.txt /app/requirements.txt
+
+# Upgrade pip and install PyTorch for CUDA 12.8
+RUN pip install --upgrade pip
+RUN pip install playwright
+RUN playwright install --with-deps chromium
+
+# Install NLTK and download data
+RUN pip install nltk && \
+    python -m nltk.downloader stopwords punkt wordnet punkt_tab
+
+RUN pip install --no-cache-dir torch torchvision torchaudio
+RUN pip install -r requirements.txt
+
+# Copy the rest of the application code into the container
+COPY . /app
+COPY entrypoint.sh /usr/local/bin
+
+# Make the entrypoint shell script executable
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Expose the port FastAPI will run on
+EXPOSE 8000
+
+# Define the default command
+CMD ["entrypoint.sh"]
